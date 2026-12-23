@@ -1,5 +1,5 @@
 // POST /api/subscribe { name, email }: the guest-list signup on /contact. Guarded like /api/contact.
-import { SUBSCRIBE_LIMITS, cleanEmail, cleanLine, guardForm, relay, reply } from '../_shared/form-guard';
+import { SUBSCRIBE_LIMITS, cleanEmail, cleanLine, guardForm, relay, reply } from '../_shared/form-guard.ts';
 
 export async function onRequestPost({ request, env }: any) {
   const guarded = await guardForm(request, env, 'subscribe', SUBSCRIBE_LIMITS);

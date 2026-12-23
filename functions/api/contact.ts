@@ -1,7 +1,7 @@
 // POST /api/contact { name, email, message }  (no page calls it today; kept, now guarded.)
 // Recipient is fixed server-side (CONTACT_TO_EMAIL or the default), never taken from the request.
 // Only name, email and message are read; every other field the caller sends is dropped.
-import { CONTACT_LIMITS, cleanEmail, cleanLine, cleanMessage, guardForm, recipient, relay, reply } from '../_shared/form-guard';
+import { CONTACT_LIMITS, cleanEmail, cleanLine, cleanMessage, guardForm, recipient, relay, reply } from '../_shared/form-guard.ts';
 
 export async function onRequestPost({ request, env }: any) {
   const guarded = await guardForm(request, env, 'contact', CONTACT_LIMITS);
