@@ -32,6 +32,7 @@ import { socials } from '../data/social';
         <form class="form compact-form" data-email-list-form>
           <input name="name" type="text" autocomplete="name" placeholder="Your name" required>
           <input name="email" type="email" autocomplete="email" placeholder="Your email" required>
+          <input name="office_note" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" data-honeypot>
           <button class="btn" type="submit">Join the List</button>
           <p class="small-note" data-subscribe-status aria-live="polite">Your information is saved to Sheila’s private guest-list sheet.</p>
         </form>
