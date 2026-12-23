@@ -1,14 +1,26 @@
-import { json, readBody } from '../_shared/github';
+// POST /api/contact { name, email, message }  (no page calls it today; kept, now guarded.)
+// Recipient is fixed server-side (CONTACT_TO_EMAIL or the default), never taken from the request.
+// Only name, email and message are read; every other field the caller sends is dropped.
+import { CONTACT_LIMITS, cleanEmail, cleanLine, cleanMessage, guardForm, recipient, relay, reply } from '../_shared/form-guard.ts';
 
 export async function onRequestPost({ request, env }: any) {
-  try {
-    const body = await readBody(request);
-    if (!body.name || !body.email || !body.message) return json({ ok: false, error: 'MISSING_REQUIRED_FIELDS', message: 'Name, email, and message are required.' }, 400);
-    if (env.GOOGLE_APPS_SCRIPT_URL) {
-      const res = await fetch(env.GOOGLE_APPS_SCRIPT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, to: env.CONTACT_TO_EMAIL || 'asheilabruceaffair@gmail.com' }) });
-      if (!res.ok) return json({ ok: false, error: 'CONTACT_RELAY_FAILED', message: 'The contact relay did not accept the message.' }, 502);
-      return json({ ok: true, message: 'Message sent.' });
-    }
-    return json({ ok: true, message: 'Message captured in preview mode. Configure GOOGLE_APPS_SCRIPT_URL to send live email.', previewOnly: true });
-  } catch (error: any) { return json({ ok: false, error: 'CONTACT_FAILED', message: error.message }, 500); }
+  const guarded = await guardForm(request, env, 'contact', CONTACT_LIMITS);
+  if ('response' in guarded) return guarded.response;
+  const name = cleanLine(guarded.body.name, 100);
+  const email = cleanEmail(guarded.body.email);
+  const message = cleanMessage(guarded.body.message, 2000);
+  if (!name || !email || !message) {
+    return reply({ ok: false, error: 'MISSING_REQUIRED_FIELDS', message: 'Please give your name, a valid email and a message.' }, 400);
+  }
+  const sent = await relay(env, {
+    name,
+    email,
+    message,
+    to: recipient(env),
+    source: 'contact-form',
+    submittedAt: new Date().toISOString(),
+    userAgent: (request.headers.get('user-agent') || '').slice(0, 200)
+  });
+  if (!sent.ok) return reply({ ok: false, error: sent.error, message: 'Your message could not be sent. Please email us directly.' }, sent.status);
+  return reply({ ok: true, message: 'Message sent.' }, 200);
 }
