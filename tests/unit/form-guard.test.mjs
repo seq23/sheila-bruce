@@ -222,3 +222,20 @@ test('the public form on /contact carries the honeypot the guard looks for', () 
   assert.match(form, /aria-hidden="true"/);
   assert.match(fs.readFileSync(path.join(root, 'src/scripts/site.js'), 'utf8'), /Object\.fromEntries\(new FormData\(form\)\)/, 'signup script must send every form field, honeypot included');
 });
+
+// PR 12 engineering check: seeing the hidden input on /contact passed even with every signup answering 503.
+test('GET /api/subscribe says whether a signup is set up: yes/no only, nothing read, sent or written', async () => {
+  relayOk();
+  const env = baseEnv();
+  const ok = await subscribe.onRequestGet({ env });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await ok.json(), { ok: true, ready: true, relayConfigured: true, capStoreBound: true });
+  for (const [over, relayConfigured, capStoreBound] of [[{ GOOGLE_APPS_SCRIPT_URL: undefined }, false, true], [{ ADMIN_LOCKOUT: undefined }, true, false]]) {
+    const res = await subscribe.onRequestGet({ env: baseEnv(over) });
+    assert.equal(res.status, 503);
+    assert.deepEqual(await res.json(), { ok: false, ready: false, relayConfigured, capStoreBound });
+  }
+  assert.equal(sent.length, 0);
+  assert.equal(env.ADMIN_LOCKOUT.m.size, 0);
+});
